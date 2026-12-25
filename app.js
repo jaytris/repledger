@@ -76,12 +76,23 @@ function trainHome() {
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   const weekly = state.history.filter(workout => workout.started >= start.getTime() && workout.started <= Date.now()).length;
-  return `<section class="hero"><p>${new Date().toLocaleDateString(undefined, {weekday:"long", month:"short", day:"numeric"})}</p>
-    <h1>Training</h1><p>${weekly} ${weekly === 1 ? "workout" : "workouts"} logged this week</p>
-    ${action("Start empty workout", "start", 'class="wide"')}</section>
-    <div class="row between head"><h2>Routines</h2>${action("New routine", "new-routine")}</div>
-    ${state.routines.map((item, index) => `<section class="card"><h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(names(item.entries))}</p>
-      <div class="actions">${action("Start routine", "start", `data-i="${index}" class="primary"`)}${action("Edit", "edit-routine", `data-i="${index}"`)}</div></section>`).join("")}`;
+  const today = new Date().toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric"});
+  const count = weekly === 1 ? "1 workout this week" : `${weekly} workouts this week`;
+  return `<header class="train-heading"><p class="train-date">${today}</p><h1>Training</h1></header>
+    <div class="start-workout">${action("Start empty workout", "start", 'class="primary wide start-button"')}
+    <span class="week-count">${count}</span></div>
+    <section aria-labelledby="routines-heading" class="routine-list">
+    <div class="row between section-heading"><h2 id="routines-heading">Routines</h2>${action("New", "new-routine", 'class="quiet add-button" aria-label="New routine"')}</div>
+    ${state.routines.length ? state.routines.map((item, index) => {
+      const total = item.entries.reduce((sum, item) => sum + item.sets.length, 0);
+      return `<article class="routine-row">
+        <div class="routine-body"><h3>${escapeHTML(item.name)}</h3><p>${item.entries.length} exercises <span aria-hidden="true">·</span> ${total} sets</p>
+          <p class="routine-exercises">${escapeHTML(names(item.entries))}</p></div>
+        <div class="routine-controls">${action("Start", "start", `data-i="${index}" class="routine-start" aria-label="Start ${escapeHTML(item.name)}"`)}
+          ${action("Edit", "edit-routine", `data-i="${index}" class="quiet" aria-label="Edit ${escapeHTML(item.name)}"`)}</div></article>`;
+    }).join("") : '<p class="empty-routines">Save a routine to reuse its exercises and sets.</p>'}
+    </section>`;
+
 }
 
 function begin(template) {
@@ -108,11 +119,11 @@ function exerciseCard(item, index, template) {
   const prior = template ? [] : previous(item.exercise);
   const weighted = hasWeight(item.exercise);
   const timed = item.exercise.kind === "timed";
-  return `<section class="card">
-    <div class="row between"><div><h3>${escapeHTML(item.exercise.name)}</h3>
+  return `<section class="card exercise-card">
+    <div class="row between exercise-heading"><div><h3>${escapeHTML(item.exercise.name)}</h3>
     <p>${escapeHTML(item.exercise.muscle)}${item.group ? " · Superset " + escapeHTML(item.group) : ""}</p></div>
-    ${action("Options", "exercise-options", `data-i="${index}"`)}</div>
-    <div class="grid ${weighted ? "" : "slim"}"><small>Set</small><small>Previous</small>
+    ${action("Options", "exercise-options", `data-i="${index}" class="quiet" aria-label="Options for ${escapeHTML(item.exercise.name)}"`)}</div>
+    <div class="grid grid-labels ${weighted ? "" : "slim"}"><small>Set</small><small>Previous</small>
     ${weighted ? `<small>${state.unit}</small>` : ""}<small>${timed ? "Seconds" : "Reps"}</small><small>${template ? "Edit" : "Log"}</small></div>
     ${item.sets.map((row, j) => {
       const last = prior[j];
@@ -128,15 +139,15 @@ function exerciseCard(item, index, template) {
         ${template ? "<small>—</small>" : action(row.done ? "✓" : "○", "toggle-set", `${position} aria-label="${row.done ? "Uncheck" : "Log"} set ${j + 1}"`)}
       </div>`;
     }).join("")}
-    ${action("Add set", "add-set", `data-i="${index}" class="wide"`)}
+    ${action("Add set", "add-set", `data-i="${index}" class="quiet add-button add-set"`)}
   </section>`;
 }
 
 function workoutScreen(workout, template = false) {
   const completed = workout.entries.reduce((total, item) => total + item.sets.filter(row => row.done).length, 0);
-  return `<div class="row between head"><h1>${template ? "Edit routine" : "Workout"}</h1>
+  return `<div class="row between head workout-heading"><h1>${template ? "Edit routine" : "Workout"}</h1>
       ${template ? action("Save routine", "save-routine", 'class="primary"') : action("Finish", "finish", 'class="primary"')}</div>
-    <section class="card stack"><label class="field">${template ? "Routine name" : "Workout name"}
+    <section class="card stack workout-meta"><label class="field">${template ? "Routine name" : "Workout name"}
     <input data-field="name" maxlength="100" value="${escapeHTML(workout.name)}"></label>
     ${template ? "" : `<label class="field">Workout notes<textarea rows="2" data-field="notes" maxlength="4000">${escapeHTML(workout.notes)}</textarea></label><p>${completed} sets logged</p>`}</section>
     ${workout.entries.map((item, index) => exerciseCard(item, index, template)).join("")}
@@ -220,14 +231,14 @@ function drawChart() {
   }));
   for (let i = 0; i < 3; i++) {
     const y = 158 - i * 65;
-    ctx.strokeStyle = "#d5dfd7";
+    ctx.strokeStyle = "#dddcd5";
     ctx.beginPath(); ctx.moveTo(37, y); ctx.lineTo(width - 13, y); ctx.stroke();
-    ctx.fillStyle = "#53675e";
+    ctx.fillStyle = "#6a685f";
     ctx.font = "11px system-ui";
     ctx.fillText(format(low + spread * i / 2), 0, y + 4, 34);
   }
-  ctx.strokeStyle = "#226047";
-  ctx.fillStyle = "#226047";
+  ctx.strokeStyle = "#a53c24";
+  ctx.fillStyle = "#a53c24";
   ctx.lineWidth = 2;
   ctx.beginPath();
   points.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
@@ -548,7 +559,7 @@ document.addEventListener("change", async event => {
 });
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").then(() => navigator.serviceWorker.ready).then(() => {
+  navigator.serviceWorker.register("./sw.js", {updateViaCache:"none"}).then(() => navigator.serviceWorker.ready).then(() => {
     document.querySelector("#offline").textContent = "Offline ready";
   }).catch(() => {});
 }
