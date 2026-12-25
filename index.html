@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./touch.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+<title>RepLedger</title>
+<script src="./catalog.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="brand"><span class="brand-icon" aria-hidden="true">↗</span> RepLedger <span id="offline"></span></header>
+<main id="app"></main>
+<aside id="rest" hidden aria-label="Rest timer"></aside>
+<nav aria-label="Main navigation">
+<button data-tab="train"><span aria-hidden="true">▤</span>Train</button>
+<button data-tab="history"><span aria-hidden="true">◷</span>History</button>
+<button data-tab="progress"><span aria-hidden="true">↗</span>Progress</button>
+<button data-tab="settings"><span aria-hidden="true">⚙</span>Settings</button>
+</nav>
+<dialog id="dialog"></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
